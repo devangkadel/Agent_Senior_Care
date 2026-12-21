@@ -21,3 +21,16 @@ The assistant should:
 - Ollama
 - Local LLM
 - REST APIs
+- Voice input: speech to text with whisper.cpp (open source, local), see 11-Voice.md
+- Single-page web UI (vanilla HTML, CSS and JS) served from `static/`, see 10-UI.md
+
+## Layers
+
+```
+Browser (static/index.html)  ──HTTP JSON──►  ChatController ─► AgentService ─► LlmClient (Ollama / OpenAI)
+  chat history in localStorage                                   ├─ Emotion, Safety, Memory, Prompt
+```
+
+Voice: Browser ─► `SpeechController` ─► `SpeechService` ─► `WhisperCppClient` ─► local whisper.cpp server.
+
+The UI is same-origin with the API. It owns chat history (browser); the backend owns conversation memory per `userId`.
