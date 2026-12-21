@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: senior-care-agent
+  servlet:
+    multipart:
+      # Voice input only: one small WAV per request (see speech.max-audio-bytes).
+      max-file-size: 5MB
+      max-request-size: 5MB
+  mvc:
+    problemdetails:
+      enabled: true
+  web:
+    error:
+      include-stacktrace: never
+      include-message: never
+      include-binding-errors: never
+      include-exception: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Phase 1 has no authentication, so listen on loopback only. Set SERVER_ADDRESS=0.0.0.0 only
+  # behind an authenticating gateway or reverse proxy with TLS.
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  # Never expose internals in error responses.
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+  tomcat:
+    # Request bodies are small JSON; reject anything large early.
+    max-swallow-size: 64KB
+    max-http-form-post-size: 64KB
+  max-http-request-header-size: 16KB
+
+logging:
+  level:
+    root: INFO
+    # DEBUG shows token counts only. Message text is never logged at any level.
+    com.example.success: ${APP_LOG_LEVEL:INFO}
+
+llm:
+  # ollama (default, local, no data leaves the machine) | openai (hosted, needs OPENAI_API_KEY)
+  provider: ${LLM_PROVIDER:ollama}
+  # Caps tokens generated per reply. The system prompt asks for 2-4 sentences, about 60-120 tokens.
+  max-response-tokens: ${LLM_MAX_RESPONSE_TOKENS:256}
+  temperature: 0.6
+  connect-timeout: 5s
+  read-timeout: 60s
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    # Small (about 2 GB), fast on a laptop CPU, good at following instructions and at an empathetic tone.
+    model: ${OLLAMA_MODEL:llama3.2:3b}
+    context-window: 4096
+    keep-alive: 10m
+  openai:
+    base-url: https://api.openai.com/v1
+    model: ${OPENAI_MODEL:gpt-4.1-mini}
+    # Environment variable only; never put a real key in this file.
+    api-key: ${OPENAI_API_KEY:}
+
+agent:
+  max-stored-messages-per-user: 40
+  # Previous messages sent to the LLM as context (3 exchanges). Main lever for prompt tokens.
+  history-window: 6
+  max-facts-per-user: 20
+  max-users: 1000
+  emergency-number: ${EMERGENCY_NUMBER:112}
+
+speech:
+  # Local whisper.cpp server (open source, MIT). Audio never leaves the machine.
+  base-url: ${WHISPER_BASE_URL:http://localhost:8081}
+  connect-timeout: 5s
+  read-timeout: 60s
+  # 16 kHz mono 16-bit WAV is about 32 KB per second, so 4 MB is roughly two minutes.
+  max-audio-bytes: 4000000
+  # "en" pairs with the English-only base.en model. Use "auto" with a multilingual model such as base.
+  language: ${SPEECH_LANGUAGE:en}
